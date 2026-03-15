@@ -21,3 +21,10 @@ Requirements:
 - You *must* use Python and uv.
 - You *must* have tests in your project.
 - Your program *must* be developed with at least 4 features (uses of =/speckit.specify= ... =/speckit.implement=).
+
+## Endpoint Preview
+
+- `GET /api/game/new`: Returns a new shuffled card payload in the form
+	`{ "cards": [...] }`.
+- Each card contains `name` and `sprite_url`.
+- Successful responses contain 16 cards (8 Pokemon pairs).

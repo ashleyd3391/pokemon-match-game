@@ -1,0 +1,19 @@
+[project]
+name = "final-project-ashleyd3391"
+version = "0.1.0"
+description = "Pokemon memory match backend features"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "Flask>=3.0.0",
+  "requests>=2.32.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

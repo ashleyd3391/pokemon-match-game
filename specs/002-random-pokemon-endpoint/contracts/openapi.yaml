@@ -1,0 +1,42 @@
+openapi: 3.0.3
+info:
+  title: Random Pokemon Game Setup API
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000
+paths:
+  /api/game/new:
+    get:
+      summary: Get shuffled paired cards for a new game
+      responses:
+        '200':
+          description: Successful card payload
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cards]
+                properties:
+                  cards:
+                    type: array
+                    minItems: 16
+                    maxItems: 16
+                    items:
+                      type: object
+                      required: [name, sprite_url]
+                      properties:
+                        name:
+                          type: string
+                        sprite_url:
+                          type: string
+                          format: uri
+        '502':
+          description: Upstream PokeAPI fetch/assembly failure
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
