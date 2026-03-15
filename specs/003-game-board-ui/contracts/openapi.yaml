@@ -1,0 +1,39 @@
+openapi: 3.0.3
+info:
+  title: Game Board UI — Flask Route Contract
+  version: 1.0.0
+  description: >
+    Describes the single server-side HTTP contract introduced by this feature.
+    All game logic (card flip, match detection, move counter, timer, win screen)
+    lives in client-side JavaScript and is not represented here.
+servers:
+  - url: http://localhost:5000
+paths:
+  /:
+    get:
+      summary: Serve the Pokemon Memory Match game board HTML page
+      description: >
+        Returns an HTML document with all CSS and JavaScript embedded inline.
+        The JavaScript on the page will call GET /api/game/new on page load to
+        fetch the card data and render the board. No query parameters or request
+        body are accepted.
+      responses:
+        '200':
+          description: HTML game page served successfully
+          headers:
+            Content-Type:
+              schema:
+                type: string
+                example: text/html; charset=utf-8
+          content:
+            text/html:
+              schema:
+                type: string
+                description: >
+                  A complete HTML document. The response body MUST contain:
+                    - A <style> block with embedded CSS
+                    - A <script> block with embedded JavaScript
+                    - An element with id="game-board" (the card grid container)
+                    - An element with id="win-overlay" (initially hidden)
+                    - An element with id="move-counter"
+                    - An element with id="timer-display"
