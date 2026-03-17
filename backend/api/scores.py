@@ -1,6 +1,6 @@
 from flask import Blueprint, current_app, jsonify, request
 
-from backend.services.leaderboard import LeaderboardError, insert_score
+from backend.services.leaderboard import LeaderboardError, get_top_scores, insert_score
 
 
 scores_blueprint = Blueprint("scores", __name__, url_prefix="/api")
@@ -58,3 +58,13 @@ def post_score() -> tuple:
         return jsonify({"error": "Failed to save score."}), 500
 
     return jsonify({"score": score}), 201
+
+
+@scores_blueprint.get("/scores")
+def get_scores() -> tuple:
+    try:
+        scores = get_top_scores(db_path=current_app.config["LEADERBOARD_DB_PATH"], limit=10)
+    except LeaderboardError:
+        return jsonify({"error": "Failed to load leaderboard scores."}), 500
+
+    return jsonify({"scores": scores}), 200

@@ -35,6 +35,31 @@
       border-radius: 8px;
     }
 
+    #player-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      background: #16213e;
+      padding: 10px 16px;
+      border-radius: 8px;
+      width: min(560px, 100%);
+    }
+
+    #player-controls label {
+      color: #f0c040;
+      font-weight: bold;
+    }
+
+    #player-name-input {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid #2f3f68;
+      border-radius: 6px;
+      background: #0f1a34;
+      color: #f4f4f4;
+    }
+
     #game-board {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -138,6 +163,8 @@
       justify-content: center;
       gap: 16px;
       z-index: 100;
+      padding: 24px 16px;
+      overflow-y: auto;
     }
 
     #win-overlay h2 {
@@ -165,6 +192,75 @@
     #play-again-btn:hover {
       background: #e0b030;
     }
+
+    #save-score-status {
+      min-height: 1.2rem;
+      font-size: 0.95rem;
+      color: #9ed6a4;
+    }
+
+    #save-score-status.error {
+      color: #f37f8f;
+    }
+
+    #main-leaderboard-panel,
+    #leaderboard-panel {
+      width: min(920px, 100%);
+      background: #101c38;
+      border: 1px solid #2f3f68;
+      border-radius: 12px;
+      padding: 18px;
+      margin-top: 4px;
+    }
+
+    #main-leaderboard-panel {
+      margin-top: 20px;
+    }
+
+    #main-leaderboard-panel h2,
+    #leaderboard-panel h3 {
+      color: #f0c040;
+      margin-bottom: 12px;
+      font-size: 1.5rem;
+    }
+
+    #main-leaderboard-empty-state,
+    #main-leaderboard-error,
+    #leaderboard-empty-state,
+    #leaderboard-error {
+      margin: 10px 0;
+      font-size: 1rem;
+      color: #f4f4f4;
+    }
+
+    #main-leaderboard-error,
+    #leaderboard-error {
+      color: #f37f8f;
+    }
+
+    #main-leaderboard-table,
+    #leaderboard-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.95rem;
+    }
+
+    #main-leaderboard-table th,
+    #main-leaderboard-table td,
+    #leaderboard-table th,
+    #leaderboard-table td {
+      border: 1px solid #2f3f68;
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    #main-leaderboard-table th,
+    #leaderboard-table th {
+      background: #16284f;
+      color: #f0c040;
+    }
+
   </style>
 </head>
 <body>
@@ -175,13 +271,54 @@
     <span id="timer-display">Time: 0s</span>
   </div>
 
+  <div id="player-controls">
+    <label for="player-name-input">Player Name</label>
+    <input id="player-name-input" type="text" maxlength="40" value="Player" placeholder="Player" />
+  </div>
+
   <div id="game-board"></div>
   <div id="message"></div>
+
+  <section id="main-leaderboard-panel">
+    <h2>Current Top 10 Leaderboard</h2>
+    <p id="main-leaderboard-empty-state" style="display: none">No scores yet. Be the first!</p>
+    <p id="main-leaderboard-error" style="display: none">Could not load leaderboard. Please try again.</p>
+    <table id="main-leaderboard-table" style="display: none">
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Name</th>
+          <th>Moves</th>
+          <th>Time (s)</th>
+          <th>Created At</th>
+        </tr>
+      </thead>
+      <tbody id="main-leaderboard-table-body"></tbody>
+    </table>
+  </section>
 
   <div id="win-overlay">
     <h2>&#x1F3C6; You Win!</h2>
     <p id="win-moves"></p>
     <p id="win-time"></p>
+    <p id="save-score-status"></p>
+    <div id="leaderboard-panel">
+      <h3>Top 10 Leaderboard</h3>
+      <p id="leaderboard-empty-state" style="display: none">No scores yet. Be the first!</p>
+      <p id="leaderboard-error" style="display: none">Could not load leaderboard. Please try again.</p>
+      <table id="leaderboard-table" style="display: none">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Name</th>
+            <th>Moves</th>
+            <th>Time (s)</th>
+            <th>Created At</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboard-table-body"></tbody>
+      </table>
+    </div>
     <button id="play-again-btn">Play Again</button>
   </div>
 
@@ -195,7 +332,8 @@
       startTime: null,
       timerInterval: null,
       elapsedSeconds: 0,
-      locked: false       // true while a pair is being evaluated
+      locked: false,
+      scoreSubmitted: false // true once final score has been saved for this round
     };
 
     // ── Timer ───────────────────────────────────────────────────────────────
@@ -253,13 +391,141 @@
 
     // ── Win detection ───────────────────────────────────────────────────────
     function checkWin() {
-      if (gameState.matchedCount < 8) return;
+      if (gameState.matchedCount < 8 || gameState.scoreSubmitted) return;
       clearInterval(gameState.timerInterval);
+      gameState.scoreSubmitted = true;
       document.getElementById('win-moves').textContent =
         'Moves: ' + gameState.moves;
       document.getElementById('win-time').textContent =
         'Time: ' + gameState.elapsedSeconds + 's';
       document.getElementById('win-overlay').style.display = 'flex';
+      saveCompletedScore();
+    }
+
+    // ── Leaderboard screen ─────────────────────────────────────────────────
+    function _resetLeaderboardSection(section) {
+      document.getElementById(section.emptyId).style.display = 'none';
+      document.getElementById(section.errorId).style.display = 'none';
+      document.getElementById(section.tableId).style.display = 'none';
+      document.getElementById(section.bodyId).innerHTML = '';
+    }
+
+    function _leaderboardSections() {
+      return [
+        {
+          emptyId: 'main-leaderboard-empty-state',
+          errorId: 'main-leaderboard-error',
+          tableId: 'main-leaderboard-table',
+          bodyId: 'main-leaderboard-table-body'
+        },
+        {
+          emptyId: 'leaderboard-empty-state',
+          errorId: 'leaderboard-error',
+          tableId: 'leaderboard-table',
+          bodyId: 'leaderboard-table-body'
+        }
+      ];
+    }
+
+    function formatLeaderboardTimestamp(isoString) {
+      var date = new Date(isoString);
+      if (Number.isNaN(date.getTime())) {
+        return isoString;
+      }
+
+      return date.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+    }
+
+    function _renderLeaderboardRows(section, scores) {
+      var table = document.getElementById(section.tableId);
+      var body = document.getElementById(section.bodyId);
+
+      body.innerHTML = '';
+      scores.forEach(function (row) {
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td>' + row.rank + '</td>' +
+          '<td>' + row.name + '</td>' +
+          '<td>' + row.moves + '</td>' +
+          '<td>' + row.time_seconds + '</td>' +
+          '<td>' + formatLeaderboardTimestamp(row.created_at) + '</td>';
+        body.appendChild(tr);
+      });
+      table.style.display = 'table';
+    }
+
+    function refreshLeaderboard() {
+      _leaderboardSections().forEach(_resetLeaderboardSection);
+
+      fetch('/api/scores')
+        .then(function (res) {
+          if (!res.ok) {
+            return res.json().then(function (body) {
+              throw new Error(body.error || 'Failed to load leaderboard.');
+            });
+          }
+          return res.json();
+        })
+        .then(function (payload) {
+          var scores = payload.scores || [];
+          if (!scores.length) {
+            _leaderboardSections().forEach(function (section) {
+              document.getElementById(section.emptyId).style.display = 'block';
+            });
+            return;
+          }
+          _leaderboardSections().forEach(function (section) {
+            _renderLeaderboardRows(section, scores);
+          });
+        })
+        .catch(function () {
+          _leaderboardSections().forEach(function (section) {
+            document.getElementById(section.errorId).style.display = 'block';
+          });
+        });
+    }
+
+    function saveCompletedScore() {
+      var playerName = document.getElementById('player-name-input').value.trim() || 'Player';
+      var status = document.getElementById('save-score-status');
+
+      status.classList.remove('error');
+      status.textContent = 'Saving score...';
+
+      fetch('/api/scores', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          player_name: playerName,
+          move_count: gameState.moves,
+          time_seconds: gameState.elapsedSeconds
+        })
+      })
+        .then(function (res) {
+          if (!res.ok) {
+            return res.json().then(function (body) {
+              throw new Error(body.error || 'Failed to save score.');
+            });
+          }
+          return res.json();
+        })
+        .then(function () {
+          status.textContent = 'Score saved.';
+          return refreshLeaderboard();
+        })
+        .catch(function () {
+          status.classList.add('error');
+          status.textContent = 'Could not save score.';
+          return refreshLeaderboard();
+        });
     }
 
     // ── Card click handler ──────────────────────────────────────────────────
@@ -371,17 +637,25 @@
       gameState.timerInterval = null;
       gameState.elapsedSeconds = 0;
       gameState.locked = false;
+      gameState.scoreSubmitted = false;
 
       document.getElementById('move-counter').textContent = 'Moves: 0';
       document.getElementById('timer-display').textContent = 'Time: 0s';
       document.getElementById('win-overlay').style.display = 'none';
+      document.getElementById('save-score-status').classList.remove('error');
+      document.getElementById('save-score-status').textContent = '';
+      _leaderboardSections().forEach(_resetLeaderboardSection);
 
       loadGame();
+      refreshLeaderboard();
     }
 
     // ── Bootstrap ───────────────────────────────────────────────────────────
     document.getElementById('play-again-btn').addEventListener('click', resetGame);
-    document.addEventListener('DOMContentLoaded', loadGame);
+    document.addEventListener('DOMContentLoaded', function () {
+      loadGame();
+      refreshLeaderboard();
+    });
   </script>
 </body>
 </html>

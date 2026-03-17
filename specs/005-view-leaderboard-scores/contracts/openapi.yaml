@@ -1,0 +1,52 @@
+openapi: 3.0.3
+info:
+  title: Leaderboard Scores Read API
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000
+paths:
+  /api/scores:
+    get:
+      summary: Retrieve top 10 leaderboard scores
+      description: >
+        Returns scores ordered by best performance: fewest moves first,
+        then fastest time as tie-breaker. Maximum of 10 entries.
+      responses:
+        '200':
+          description: Leaderboard scores retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [scores]
+                properties:
+                  scores:
+                    type: array
+                    maxItems: 10
+                    items:
+                      type: object
+                      required: [rank, name, moves, time_seconds, created_at]
+                      properties:
+                        rank:
+                          type: integer
+                          minimum: 1
+                        name:
+                          type: string
+                        moves:
+                          type: integer
+                          minimum: 1
+                        time_seconds:
+                          type: integer
+                          minimum: 0
+                        created_at:
+                          type: string
+        '500':
+          description: Failed to load leaderboard scores
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
