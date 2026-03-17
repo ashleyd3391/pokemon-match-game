@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pokemon Memory Match</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 16px;
+      color: #f0c040;
+      letter-spacing: 1px;
+    }
+
+    #hud {
+      display: flex;
+      gap: 32px;
+      font-size: 1.1rem;
+      margin-bottom: 20px;
+      background: #16213e;
+      padding: 10px 24px;
+      border-radius: 8px;
+    }
+
+    #game-board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      max-width: 560px;
+      width: 100%;
+    }
+
+    /* --- card shell --- */
+    .card {
+      aspect-ratio: 1;
+      cursor: pointer;
+      perspective: 600px;
+    }
+
+    .card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.45s ease;
+      border-radius: 10px;
+    }
+
+    .card.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card.matched .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-front,
+    .card-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* face-down back */
+    .card-back {
+      background: #0f3460;
+      border: 2px solid #e94560;
+      font-size: 2rem;
+    }
+
+    /* face-up front */
+    .card-front {
+      background: #16213e;
+      border: 2px solid #f0c040;
+      transform: rotateY(180deg);
+    }
+
+    .card-front img {
+      width: 80%;
+      height: 80%;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+
+    .card.matched .card-inner {
+      opacity: 0.7;
+    }
+
+    .card.matched .card-front {
+      border-color: #4caf50;
+    }
+
+    /* --- error / loading --- */
+    #message {
+      margin-top: 20px;
+      font-size: 1rem;
+      color: #e94560;
+      text-align: center;
+    }
+
+    #message button {
+      margin-top: 8px;
+      padding: 6px 18px;
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    /* --- win overlay --- */
+    #win-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 100;
+    }
+
+    #win-overlay h2 {
+      font-size: 2.2rem;
+      color: #f0c040;
+    }
+
+    #win-overlay p {
+      font-size: 1.2rem;
+      color: #eee;
+    }
+
+    #play-again-btn {
+      margin-top: 8px;
+      padding: 10px 28px;
+      background: #f0c040;
+      color: #1a1a2e;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #play-again-btn:hover {
+      background: #e0b030;
+    }
+  </style>
+</head>
+<body>
+  <h1>Pokemon Memory Match</h1>
+
+  <div id="hud">
+    <span id="move-counter">Moves: 0</span>
+    <span id="timer-display">Time: 0s</span>
+  </div>
+
+  <div id="game-board"></div>
+  <div id="message"></div>
+
+  <div id="win-overlay">
+    <h2>&#x1F3C6; You Win!</h2>
+    <p id="win-moves"></p>
+    <p id="win-time"></p>
+    <button id="play-again-btn">Play Again</button>
+  </div>
+
+  <script>
+    // ── Game state ──────────────────────────────────────────────────────────
+    var gameState = {
+      cards: [],          // array of { el, name, flipped, matched }
+      flippedCards: [],   // 0, 1, or 2 entries currently face-up
+      moves: 0,
+      matchedCount: 0,
+      startTime: null,
+      timerInterval: null,
+      elapsedSeconds: 0,
+      locked: false       // true while a pair is being evaluated
+    };
+
+    // ── Timer ───────────────────────────────────────────────────────────────
+    function startTimer() {
+      if (gameState.startTime !== null) return;
+      gameState.startTime = Date.now();
+      gameState.timerInterval = setInterval(tickTimer, 1000);
+    }
+
+    function tickTimer() {
+      gameState.elapsedSeconds = Math.floor(
+        (Date.now() - gameState.startTime) / 1000
+      );
+      document.getElementById('timer-display').textContent =
+        'Time: ' + gameState.elapsedSeconds + 's';
+    }
+
+    // ── Move counter ────────────────────────────────────────────────────────
+    function incrementMoves() {
+      gameState.moves += 1;
+      document.getElementById('move-counter').textContent =
+        'Moves: ' + gameState.moves;
+    }
+
+    // ── Match detection ─────────────────────────────────────────────────────
+    function checkForMatch() {
+      gameState.locked = true;
+      var a = gameState.flippedCards[0];
+      var b = gameState.flippedCards[1];
+
+      incrementMoves();
+
+      if (a.name === b.name) {
+        // Match
+        a.matched = true;
+        b.matched = true;
+        a.el.classList.add('matched');
+        b.el.classList.add('matched');
+        gameState.matchedCount += 1;
+        gameState.flippedCards = [];
+        gameState.locked = false;
+        checkWin();
+      } else {
+        // No match — flip back after 1 000 ms
+        setTimeout(function () {
+          a.el.classList.remove('flipped');
+          b.el.classList.remove('flipped');
+          a.flipped = false;
+          b.flipped = false;
+          gameState.flippedCards = [];
+          gameState.locked = false;
+        }, 1000);
+      }
+    }
+
+    // ── Win detection ───────────────────────────────────────────────────────
+    function checkWin() {
+      if (gameState.matchedCount < 8) return;
+      clearInterval(gameState.timerInterval);
+      document.getElementById('win-moves').textContent =
+        'Moves: ' + gameState.moves;
+      document.getElementById('win-time').textContent =
+        'Time: ' + gameState.elapsedSeconds + 's';
+      document.getElementById('win-overlay').style.display = 'flex';
+    }
+
+    // ── Card click handler ──────────────────────────────────────────────────
+    function handleCardClick(cardObj) {
+      if (gameState.locked) return;
+      if (cardObj.flipped || cardObj.matched) return;
+
+      // Start timer on first flip
+      startTimer();
+
+      cardObj.flipped = true;
+      cardObj.el.classList.add('flipped');
+      gameState.flippedCards.push(cardObj);
+
+      if (gameState.flippedCards.length === 2) {
+        checkForMatch();
+      }
+    }
+
+    // ── Board rendering ─────────────────────────────────────────────────────
+    function renderBoard(cards) {
+      var board = document.getElementById('game-board');
+      board.innerHTML = '';
+      gameState.cards = [];
+
+      cards.forEach(function (cardData) {
+        var cardObj = {
+          el: null,
+          name: cardData.name,
+          flipped: false,
+          matched: false
+        };
+
+        var card = document.createElement('div');
+        card.className = 'card';
+        card.setAttribute('data-name', cardData.name);
+
+        var inner = document.createElement('div');
+        inner.className = 'card-inner';
+
+        var front = document.createElement('div');
+        front.className = 'card-front';
+        var img = document.createElement('img');
+        img.src = cardData.sprite_url;
+        img.alt = cardData.name;
+        front.appendChild(img);
+
+        var back = document.createElement('div');
+        back.className = 'card-back';
+        back.textContent = '\u2753'; // ❓
+
+        inner.appendChild(front);
+        inner.appendChild(back);
+        card.appendChild(inner);
+
+        cardObj.el = card;
+        gameState.cards.push(cardObj);
+
+        card.addEventListener('click', function () {
+          handleCardClick(cardObj);
+        });
+
+        board.appendChild(card);
+      });
+    }
+
+    // ── Error display ───────────────────────────────────────────────────────
+    function showError(message) {
+      var board = document.getElementById('game-board');
+      board.innerHTML = '';
+      var msg = document.getElementById('message');
+      msg.innerHTML =
+        '<p>' + message + '</p>' +
+        '<button onclick="loadGame()">Retry</button>';
+    }
+
+    // ── Load game from API ──────────────────────────────────────────────────
+    function loadGame() {
+      document.getElementById('message').innerHTML = '';
+      fetch('/api/game/new')
+        .then(function (res) {
+          if (!res.ok) {
+            return res.json().then(function (body) {
+              throw new Error(body.error || 'Server error (' + res.status + ')');
+            });
+          }
+          return res.json();
+        })
+        .then(function (data) {
+          if (!data.cards || data.cards.length !== 16) {
+            showError('Unexpected card data from server. Please retry.');
+            return;
+          }
+          renderBoard(data.cards);
+        })
+        .catch(function (err) {
+          showError('Could not load game: ' + err.message);
+        });
+    }
+
+    // ── Reset game (Play Again) ─────────────────────────────────────────────
+    function resetGame() {
+      clearInterval(gameState.timerInterval);
+      gameState.cards = [];
+      gameState.flippedCards = [];
+      gameState.moves = 0;
+      gameState.matchedCount = 0;
+      gameState.startTime = null;
+      gameState.timerInterval = null;
+      gameState.elapsedSeconds = 0;
+      gameState.locked = false;
+
+      document.getElementById('move-counter').textContent = 'Moves: 0';
+      document.getElementById('timer-display').textContent = 'Time: 0s';
+      document.getElementById('win-overlay').style.display = 'none';
+
+      loadGame();
+    }
+
+    // ── Bootstrap ───────────────────────────────────────────────────────────
+    document.getElementById('play-again-btn').addEventListener('click', resetGame);
+    document.addEventListener('DOMContentLoaded', loadGame);
+  </script>
+</body>
+</html>

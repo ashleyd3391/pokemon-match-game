@@ -1,0 +1,71 @@
+openapi: 3.0.3
+info:
+  title: Leaderboard Score Save API
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000
+paths:
+  /api/scores:
+    post:
+      summary: Save a completed game score to leaderboard
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [player_name, move_count, time_seconds]
+              properties:
+                player_name:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                move_count:
+                  type: integer
+                  minimum: 1
+                time_seconds:
+                  type: integer
+                  minimum: 0
+      responses:
+        '201':
+          description: Score saved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [score]
+                properties:
+                  score:
+                    type: object
+                    required: [id, name, moves, time_seconds, created_at]
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                      moves:
+                        type: integer
+                      time_seconds:
+                        type: integer
+                      created_at:
+                        type: string
+        '400':
+          description: Invalid request body or validation failure
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
+        '500':
+          description: Failed to save score
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string

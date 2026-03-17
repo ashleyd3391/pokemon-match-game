@@ -1,0 +1,124 @@
+openapi: 3.0.3
+info:
+  title: Pokemon Memory Match API
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000
+paths:
+  /api/game/new:
+    get:
+      summary: Create a new randomized game board
+      parameters:
+        - in: query
+          name: pairs
+          schema:
+            type: integer
+            minimum: 2
+            maximum: 12
+            default: 8
+      responses:
+        '200':
+          description: New game card payload
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pairs, cards]
+                properties:
+                  pairs:
+                    type: integer
+                  cards:
+                    type: array
+                    items:
+                      type: object
+                      required: [card_id, pokemon_id, sprite_url, position]
+                      properties:
+                        card_id:
+                          type: string
+                        pokemon_id:
+                          type: integer
+                        sprite_url:
+                          type: string
+                          format: uri
+                        position:
+                          type: integer
+        '502':
+          description: Failed to fetch Pokemon data from PokeAPI
+  /api/leaderboard:
+    get:
+      summary: Get top leaderboard entries
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        '200':
+          description: Leaderboard rows
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries]
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LeaderboardEntry'
+    post:
+      summary: Save a completed game score
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaderboardSubmitRequest'
+      responses:
+        '201':
+          description: Score saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entry]
+                properties:
+                  entry:
+                    $ref: '#/components/schemas/LeaderboardEntry'
+        '400':
+          description: Invalid payload
+components:
+  schemas:
+    LeaderboardSubmitRequest:
+      type: object
+      required: [player_name, moves, elapsed_seconds]
+      properties:
+        player_name:
+          type: string
+          minLength: 1
+          maxLength: 30
+        moves:
+          type: integer
+          minimum: 1
+        elapsed_seconds:
+          type: integer
+          minimum: 0
+    LeaderboardEntry:
+      type: object
+      required: [id, player_name, moves, elapsed_seconds, score, created_at]
+      properties:
+        id:
+          type: integer
+        player_name:
+          type: string
+        moves:
+          type: integer
+        elapsed_seconds:
+          type: integer
+        score:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
