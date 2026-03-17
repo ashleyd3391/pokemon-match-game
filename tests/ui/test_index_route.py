@@ -110,9 +110,10 @@ def test_get_root_contains_reset_game(client):
 
 # -- US7: Leaderboard View After Win -----------------------------------------
 
-def test_get_root_contains_leaderboard_overlay_markup(client):
+def test_get_root_contains_leaderboard_panel_markup(client):
     response = client.get("/")
-    assert b'id="leaderboard-overlay"' in response.data
+    assert b'id="leaderboard-panel"' in response.data
+    assert b'id="main-leaderboard-panel"' in response.data
 
 
 def test_get_root_contains_leaderboard_table_headers(client):
@@ -129,3 +130,30 @@ def test_get_root_contains_leaderboard_fetch_call(client):
 def test_get_root_contains_leaderboard_empty_state_marker(client):
     response = client.get("/")
     assert b'id="leaderboard-empty-state"' in response.data
+    assert b'id="main-leaderboard-empty-state"' in response.data
+
+
+def test_get_root_contains_auto_load_leaderboard_call_on_win(client):
+    response = client.get("/")
+    assert b"saveCompletedScore();" in response.data
+
+
+def test_get_root_contains_player_name_input(client):
+    response = client.get("/")
+    assert b'id="player-name-input"' in response.data
+
+
+def test_get_root_contains_main_screen_leaderboard_refresh_on_load(client):
+    response = client.get("/")
+    assert b"refreshLeaderboard();" in response.data
+
+
+def test_get_root_contains_score_post_request(client):
+    response = client.get("/")
+    assert b"method: 'POST'" in response.data
+    assert b"player_name" in response.data
+
+
+def test_get_root_contains_leaderboard_timestamp_formatter(client):
+    response = client.get("/")
+    assert b"formatLeaderboardTimestamp" in response.data
