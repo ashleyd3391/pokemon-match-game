@@ -13,12 +13,16 @@ Python, Flask, SQLite, vanilla HTML/CSS/JS, PokéAPI, uv, pytest
 
 ## Getting Started
 
-git clone https://github.com/ashleyd3391/final-project-ashleyd3391
-cd final-project-ashleyd3391
-uv sync
-uv run flask run
+1. `git clone https://github.com/ashleyd3391/final-project-ashleyd3391`
+2. `cd final-project-ashleyd3391`
+3. `uv sync`
+4. `uv run flask run`
 
 Open http://localhost:5000 in your browser.
+
+## Gameplay Screenshot
+
+![Pokemon Memory Match gameplay](docs/images/gameplay-screenshot.png)
 
 ## Running Tests
 
