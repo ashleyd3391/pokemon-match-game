@@ -2,7 +2,7 @@
 
 A full-stack Pokemon Memory Match game built with Python, Flask, 
 SQLite, and vanilla JS. Developed as a final project for 
-CSC 299: Vibe Coding at DePaul University  a course focused 
+CSC 299: Vibe Coding at DePaul University — a course focused 
 on how to effectively incorporate AI coding assistants into a 
 modern development workflow to improve efficiency, code quality, 
 and development speed.
