@@ -58,3 +58,32 @@ def insert_score(db_path: str, name: str, moves: int, time_seconds: int) -> dict
         raise LeaderboardError("Failed to load saved leaderboard score.")
 
     return dict(row)
+
+
+def get_top_scores(db_path: str, limit: int = 10) -> list[dict[str, Any]]:
+    query = """
+    SELECT name, moves, time_seconds, created_at
+    FROM leaderboard
+    ORDER BY moves ASC, time_seconds ASC, id ASC
+    LIMIT ?
+    """
+
+    try:
+        with _get_connection(db_path) as conn:
+            rows = conn.execute(query, (limit,)).fetchall()
+    except sqlite3.Error as exc:
+        raise LeaderboardError("Failed to load leaderboard scores.") from exc
+
+    ranked_scores: list[dict[str, Any]] = []
+    for index, row in enumerate(rows, start=1):
+        ranked_scores.append(
+            {
+                "rank": index,
+                "name": row["name"],
+                "moves": row["moves"],
+                "time_seconds": row["time_seconds"],
+                "created_at": row["created_at"],
+            }
+        )
+
+    return ranked_scores

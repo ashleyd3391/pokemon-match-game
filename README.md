@@ -38,6 +38,8 @@ Open [http://localhost:5000/](http://localhost:5000/) in a browser to play.
   Each card contains `name` and `sprite_url`. Successful responses contain 16 cards (8 Pokemon pairs).
 - `POST /api/scores` — Saves a completed score to SQLite `leaderboard` using JSON fields
   `player_name`, `move_count`, and `time_seconds`, and returns the saved score.
+- `GET /api/scores` — Returns the top 10 leaderboard scores sorted by best result
+  (`moves` ascending, then `time_seconds` ascending) with ranked entries.
 
 ## Running Tests
 
