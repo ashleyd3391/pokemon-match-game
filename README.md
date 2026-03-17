@@ -36,6 +36,8 @@ Open [http://localhost:5000/](http://localhost:5000/) in a browser to play.
 - `GET /` — Serves the Pokemon Memory Match game board (single HTML page with embedded CSS + JS).
 - `GET /api/game/new` — Returns a new shuffled card payload `{ "cards": [...] }`.
   Each card contains `name` and `sprite_url`. Successful responses contain 16 cards (8 Pokemon pairs).
+- `POST /api/scores` — Saves a completed score to SQLite `leaderboard` using JSON fields
+  `player_name`, `move_count`, and `time_seconds`, and returns the saved score.
 
 ## Running Tests
 
